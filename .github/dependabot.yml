@@ -1,4 +1,5 @@
-# SPIEGAZIONE IN ITALIANO: configura Dependabot per controllare periodicamente aggiornamenti di librerie Python, immagini Docker e GitHub Actions, proponendo pull request quando necessario.
+# SPIEGAZIONE IN ITALIANO: configura Dependabot per controllare periodicamente aggiornamenti di librerie Python, immagini Docker e GitHub Actions, 
+# proponendo pull request quando necessario.
 
 version: 2
 updates:
