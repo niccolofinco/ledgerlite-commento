@@ -1,4 +1,5 @@
-# SPIEGAZIONE IN ITALIANO: raccoglie comandi abbreviati per installare, controllare, testare e avviare LedgerLite. Un target viene eseguito digitando `make` seguito dal nome del target.
+# SPIEGAZIONE IN ITALIANO: raccoglie comandi abbreviati per installare, controllare, testare e avviare LedgerLite. 
+# Un target viene eseguito digitando `make` seguito dal nome del target.
 
 .PHONY: install lint format test test-unit test-integration test-property cov run docker-build docker-run clean
 
