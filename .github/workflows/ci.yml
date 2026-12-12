@@ -1,4 +1,6 @@
-# SPIEGAZIONE IN ITALIANO: workflow CI/CD. A ogni push/pull request esegue controlli statici e test; dopo il successo costruisce e prova il container. La pubblicazione e la release sono consentite solo sugli eventi previsti.
+# SPIEGAZIONE IN ITALIANO: workflow CI/CD. A ogni push/pull request esegue controlli statici e test; 
+# dopo il successo costruisce e prova il container. La pubblicazione e la release sono consentite
+# solo sugli eventi previsti.
 
 # Nome mostrato nell’interfaccia GitHub Actions.
 name: CI/CD
