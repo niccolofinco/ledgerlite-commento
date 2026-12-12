@@ -4,7 +4,7 @@
 
 # ---- fase di build: prepara l’ambiente virtuale e installa il pacchetto ----
 # Sceglie l’immagine base e apre uno stadio di build/esecuzione.
-FROM python:3.12-slim AS builder
+FROM python:3.13-slim AS builder
 
 # Imposta variabili d’ambiente disponibili nelle istruzioni successive o nel container.
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
@@ -29,7 +29,7 @@ RUN pip install --no-deps .
 
 # ---- fase di esecuzione: immagine essenziale e utente senza privilegi ----
 # Sceglie l’immagine base e apre uno stadio di build/esecuzione.
-FROM python:3.12-slim AS runtime
+FROM python:3.13-slim AS runtime
 
 # Imposta variabili d’ambiente disponibili nelle istruzioni successive o nel container.
 ENV PYTHONDONTWRITEBYTECODE=1 \
