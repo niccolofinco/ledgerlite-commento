@@ -1,0 +1,416 @@
+# SPIEGAZIONE IN ITALIANO: contratto OpenAPI del servizio. Descrive le rotte, i metodi HTTP, i parametri, i corpi JSON, le risposte e gli schemi.
+# I commenti indicano il significato delle sezioni; Flask implementa concretamente le rotte in src/ledgerlite/api/routes.py.
+openapi: 3.0.3
+info:
+  title: LedgerLite API
+  version: 0.1.0
+  description: |
+    Double-entry bookkeeping service. Amounts are decimal strings with at most 2 decimals.
+    Balances in reports are expressed on the account's normal side
+    (debit for asset/expense, credit for liability/equity/income).
+servers:
+  - url: http://localhost:8000
+paths:
+# Percorso REST: identifica la risorsa o l’operazione disponibile all’indirizzo seguente.
+  /health:
+# Metodo HTTP: GET legge informazioni; POST invia dati o crea una risorsa.
+    get:
+      summary: Liveness probe
+# Sezione OpenAPI: raccoglie definizioni riutilizzabili oppure descrive i dati della richiesta/risposta.
+      responses:
+        "200":
+          description: Service is up
+          # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+          content:
+            application/json:
+              schema: { type: object, properties: { status: { type: string, example: ok } } }
+# Percorso REST: identifica la risorsa o l’operazione disponibile all’indirizzo seguente.
+  /accounts:
+# Metodo HTTP: GET legge informazioni; POST invia dati o crea una risorsa.
+    get:
+      summary: List accounts (ordered by code)
+# Sezione OpenAPI: raccoglie definizioni riutilizzabili oppure descrive i dati della richiesta/risposta.
+      responses:
+        "200":
+          description: Accounts
+          # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Account" } }
+# Metodo HTTP: GET legge informazioni; POST invia dati o crea una risorsa.
+    post:
+      summary: Create an account
+# Sezione OpenAPI: raccoglie definizioni riutilizzabili oppure descrive i dati della richiesta/risposta.
+      requestBody:
+        required: true
+        # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AccountCreate" }
+# Sezione OpenAPI: raccoglie definizioni riutilizzabili oppure descrive i dati della richiesta/risposta.
+      responses:
+        "201":
+          description: Created
+          # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+          headers:
+            Location: { schema: { type: string } }
+          # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+# Percorso REST: identifica la risorsa o l’operazione disponibile all’indirizzo seguente.
+  /accounts/{accountId}:
+    parameters: [ { $ref: "#/components/parameters/AccountId" } ]
+# Metodo HTTP: GET legge informazioni; POST invia dati o crea una risorsa.
+    get:
+      summary: Get an account
+# Sezione OpenAPI: raccoglie definizioni riutilizzabili oppure descrive i dati della richiesta/risposta.
+      responses:
+        "200":
+          description: Account
+          # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+        "404": { $ref: "#/components/responses/NotFound" }
+# Percorso REST: identifica la risorsa o l’operazione disponibile all’indirizzo seguente.
+  /accounts/{accountId}/deactivate:
+    parameters: [ { $ref: "#/components/parameters/AccountId" } ]
+# Metodo HTTP: GET legge informazioni; POST invia dati o crea una risorsa.
+    post:
+      summary: Deactivate an account (allowed only when its balance is zero; idempotent)
+# Sezione OpenAPI: raccoglie definizioni riutilizzabili oppure descrive i dati della richiesta/risposta.
+      responses:
+        "200":
+          description: Deactivated account
+          # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+# Percorso REST: identifica la risorsa o l’operazione disponibile all’indirizzo seguente.
+  /accounts/{accountId}/balance:
+# Sezione OpenAPI: raccoglie definizioni riutilizzabili oppure descrive i dati della richiesta/risposta.
+    parameters:
+      - $ref: "#/components/parameters/AccountId"
+      - { name: as_of, in: query, required: false, schema: { type: string, format: date } }
+# Metodo HTTP: GET legge informazioni; POST invia dati o crea una risorsa.
+    get:
+      summary: Balance of an account, optionally as of a date (inclusive)
+# Sezione OpenAPI: raccoglie definizioni riutilizzabili oppure descrive i dati della richiesta/risposta.
+      responses:
+        "200":
+          description: Balance
+          # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Balance" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+# Percorso REST: identifica la risorsa o l’operazione disponibile all’indirizzo seguente.
+  /accounts/{accountId}/statement:
+# Sezione OpenAPI: raccoglie definizioni riutilizzabili oppure descrive i dati della richiesta/risposta.
+    parameters:
+      - $ref: "#/components/parameters/AccountId"
+      - { name: date_from, in: query, required: false, schema: { type: string, format: date } }
+      - { name: date_to, in: query, required: false, schema: { type: string, format: date } }
+# Metodo HTTP: GET legge informazioni; POST invia dati o crea una risorsa.
+    get:
+      summary: Account statement with running balance
+# Sezione OpenAPI: raccoglie definizioni riutilizzabili oppure descrive i dati della richiesta/risposta.
+      responses:
+        "200":
+          description: Statement
+          # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Statement" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+# Percorso REST: identifica la risorsa o l’operazione disponibile all’indirizzo seguente.
+  /transactions:
+# Metodo HTTP: GET legge informazioni; POST invia dati o crea una risorsa.
+    get:
+      summary: List transactions (ordered by date, then insertion order)
+# Sezione OpenAPI: raccoglie definizioni riutilizzabili oppure descrive i dati della richiesta/risposta.
+      parameters:
+        - { name: account_id, in: query, schema: { type: string } }
+        - { name: date_from, in: query, schema: { type: string, format: date } }
+        - { name: date_to, in: query, schema: { type: string, format: date } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+# Sezione OpenAPI: raccoglie definizioni riutilizzabili oppure descrive i dati della richiesta/risposta.
+      responses:
+        "200":
+          description: Transactions
+          # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Transaction" } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+# Metodo HTTP: GET legge informazioni; POST invia dati o crea una risorsa.
+    post:
+      summary: Record a balanced transaction
+# Sezione OpenAPI: raccoglie definizioni riutilizzabili oppure descrive i dati della richiesta/risposta.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Replays with the same key and payload return the original transaction (200).
+          schema: { type: string, minLength: 1, maxLength: 128 }
+# Sezione OpenAPI: raccoglie definizioni riutilizzabili oppure descrive i dati della richiesta/risposta.
+      requestBody:
+        required: true
+        # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TransactionCreate" }
+# Sezione OpenAPI: raccoglie definizioni riutilizzabili oppure descrive i dati della richiesta/risposta.
+      responses:
+        "200":
+          description: Idempotent replay of an existing transaction
+          # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Transaction" }
+        "201":
+          description: Created
+          # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+          headers:
+            Location: { schema: { type: string } }
+          # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Transaction" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+# Percorso REST: identifica la risorsa o l’operazione disponibile all’indirizzo seguente.
+  /transactions/{transactionId}:
+    parameters: [ { $ref: "#/components/parameters/TransactionId" } ]
+# Metodo HTTP: GET legge informazioni; POST invia dati o crea una risorsa.
+    get:
+      summary: Get a transaction
+# Sezione OpenAPI: raccoglie definizioni riutilizzabili oppure descrive i dati della richiesta/risposta.
+      responses:
+        "200":
+          description: Transaction
+          # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Transaction" }
+        "404": { $ref: "#/components/responses/NotFound" }
+# Percorso REST: identifica la risorsa o l’operazione disponibile all’indirizzo seguente.
+  /transactions/{transactionId}/reverse:
+    parameters: [ { $ref: "#/components/parameters/TransactionId" } ]
+# Metodo HTTP: GET legge informazioni; POST invia dati o crea una risorsa.
+    post:
+      summary: Reverse a transaction (append an offsetting transaction)
+# Sezione OpenAPI: raccoglie definizioni riutilizzabili oppure descrive i dati della richiesta/risposta.
+      requestBody:
+        required: false
+        # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+        content:
+          application/json:
+            # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+            schema:
+              type: object
+              # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+              properties:
+                date: { type: string, format: date, description: Defaults to today }
+                description: { type: string, maxLength: 200 }
+# Sezione OpenAPI: raccoglie definizioni riutilizzabili oppure descrive i dati della richiesta/risposta.
+      responses:
+        "201":
+          description: The reversing transaction
+          # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Transaction" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+# Percorso REST: identifica la risorsa o l’operazione disponibile all’indirizzo seguente.
+  /reports/trial-balance:
+# Metodo HTTP: GET legge informazioni; POST invia dati o crea una risorsa.
+    get:
+      summary: Trial balance (total debit always equals total credit)
+# Sezione OpenAPI: raccoglie definizioni riutilizzabili oppure descrive i dati della richiesta/risposta.
+      parameters:
+        - { name: as_of, in: query, required: false, schema: { type: string, format: date } }
+# Sezione OpenAPI: raccoglie definizioni riutilizzabili oppure descrive i dati della richiesta/risposta.
+      responses:
+        "200":
+          description: Trial balance
+          # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrialBalance" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+# Sezione OpenAPI: raccoglie definizioni riutilizzabili oppure descrive i dati della richiesta/risposta.
+components:
+# Sezione OpenAPI: raccoglie definizioni riutilizzabili oppure descrive i dati della richiesta/risposta.
+  parameters:
+    AccountId: { name: accountId, in: path, required: true, schema: { type: string } }
+    TransactionId: { name: transactionId, in: path, required: true, schema: { type: string } }
+# Sezione OpenAPI: raccoglie definizioni riutilizzabili oppure descrive i dati della richiesta/risposta.
+  responses:
+    # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+    NotFound:
+      description: Entity not found
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+    Conflict:
+      description: Conflicts with the current state
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+    ValidationError:
+      description: Invalid input
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+# Sezione OpenAPI: raccoglie definizioni riutilizzabili oppure descrive i dati della richiesta/risposta.
+  schemas:
+    # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+    Error:
+      type: object
+      # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+      properties:
+        # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+        error:
+          type: object
+          # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+          properties:
+            code: { type: string, enum: [validation_error, not_found, conflict, method_not_allowed, ledger_error] }
+            message: { type: string }
+    # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+    AccountType:
+      type: string
+      enum: [asset, liability, equity, income, expense]
+    # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+    Side:
+      type: string
+      enum: [debit, credit]
+    # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+    Amount:
+      type: string
+      pattern: '^-?[0-9]{1,11}(\.[0-9]{1,2})?$'
+      example: "12.50"
+    # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+    AccountCreate:
+      type: object
+      required: [code, name, type]
+      # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+      properties:
+        code: { type: string, pattern: '^[A-Z0-9][A-Z0-9._-]{0,19}$', example: CASH }
+        name: { type: string, minLength: 1, maxLength: 100, example: Cash }
+        type: { $ref: "#/components/schemas/AccountType" }
+    # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+    Account:
+      # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+      allOf:
+        - $ref: "#/components/schemas/AccountCreate"
+        - type: object
+          # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+          properties:
+            id: { type: string }
+            normal_side: { $ref: "#/components/schemas/Side" }
+            active: { type: boolean }
+    # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+    Posting:
+      type: object
+      required: [account_id, side, amount]
+      # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+      properties:
+        account_id: { type: string }
+        side: { $ref: "#/components/schemas/Side" }
+        # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+        amount:
+          allOf: [ { $ref: "#/components/schemas/Amount" } ]
+          description: Strictly positive in requests
+    # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+    TransactionCreate:
+      type: object
+      required: [date, description, postings]
+      # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+      properties:
+        date: { type: string, format: date, description: Must not be in the future }
+        description: { type: string, minLength: 1, maxLength: 200 }
+        # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+        postings:
+          type: array
+          minItems: 2
+          items: { $ref: "#/components/schemas/Posting" }
+          description: Total debits must equal total credits
+    # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+    Transaction:
+      # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+      allOf:
+        - $ref: "#/components/schemas/TransactionCreate"
+        - type: object
+          # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+          properties:
+            id: { type: string }
+            reverses: { type: string, nullable: true }
+            created_at: { type: string, format: date-time }
+    # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+    Balance:
+      type: object
+      # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+      properties:
+        account_id: { type: string }
+        code: { type: string }
+        as_of: { type: string, format: date, nullable: true }
+        normal_side: { $ref: "#/components/schemas/Side" }
+        balance: { $ref: "#/components/schemas/Amount" }
+    # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+    Statement:
+      type: object
+      # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+      properties:
+        account_id: { type: string }
+        code: { type: string }
+        date_from: { type: string, format: date, nullable: true }
+        date_to: { type: string, format: date, nullable: true }
+        normal_side: { $ref: "#/components/schemas/Side" }
+        opening_balance: { $ref: "#/components/schemas/Amount" }
+        closing_balance: { $ref: "#/components/schemas/Amount" }
+        # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+        lines:
+          type: array
+          # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+          items:
+            type: object
+            # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+            properties:
+              date: { type: string, format: date }
+              transaction_id: { type: string }
+              description: { type: string }
+              side: { $ref: "#/components/schemas/Side" }
+              amount: { $ref: "#/components/schemas/Amount" }
+              running_balance: { $ref: "#/components/schemas/Amount" }
+    # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+    TrialBalance:
+      type: object
+      # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+      properties:
+        as_of: { type: string, format: date, nullable: true }
+        # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+        rows:
+          type: array
+          # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+          items:
+            type: object
+            # Definisce lo schema o il parametro nominato; le proprietà indentate ne descrivono tipo e vincoli.
+            properties:
+              account_id: { type: string }
+              code: { type: string }
+              name: { type: string }
+              type: { $ref: "#/components/schemas/AccountType" }
+              debit: { $ref: "#/components/schemas/Amount" }
+              credit: { $ref: "#/components/schemas/Amount" }
+        total_debit: { $ref: "#/components/schemas/Amount" }
+        total_credit: { $ref: "#/components/schemas/Amount" }
+        balanced: { type: boolean }

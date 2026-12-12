@@ -1,0 +1,16 @@
+# SPIEGAZIONE IN ITALIANO: esclude dal contesto inviato al demone Docker file non necessari alla build, riducendo dimensioni e rischio di includere dati locali.
+
+.git
+.github
+.venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.hypothesis
+.ruff_cache
+.coverage
+coverage.xml
+htmlcov
+tests
+docs
+*.db

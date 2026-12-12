@@ -1,0 +1,12 @@
+# SPIEGAZIONE IN ITALIANO: dipendenze per sviluppare e verificare il progetto; include anche quelle runtime e aggiunge test, coverage, Hypothesis e Ruff.
+
+# Libreria richiesta: fornisce la funzionalità indicata dal nome del pacchetto e viene installata con pip.
+-r requirements.txt
+# Libreria richiesta: fornisce la funzionalità indicata dal nome del pacchetto e viene installata con pip.
+pytest>=8.0
+# Libreria richiesta: fornisce la funzionalità indicata dal nome del pacchetto e viene installata con pip.
+pytest-cov>=5.0
+# Libreria richiesta: fornisce la funzionalità indicata dal nome del pacchetto e viene installata con pip.
+hypothesis>=6.100
+# Libreria richiesta: fornisce la funzionalità indicata dal nome del pacchetto e viene installata con pip.
+ruff>=0.5

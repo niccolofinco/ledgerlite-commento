@@ -1,0 +1,6 @@
+# SPIEGAZIONE IN ITALIANO: dipendenze necessarie per eseguire il servizio in produzione. Ogni riga vincola una libreria e la sua versione.
+
+# Libreria richiesta: fornisce la funzionalità indicata dal nome del pacchetto e viene installata con pip.
+Flask>=3.0,<4.0
+# Libreria richiesta: fornisce la funzionalità indicata dal nome del pacchetto e viene installata con pip.
+gunicorn>=22.0

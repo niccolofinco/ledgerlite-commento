@@ -1,0 +1,28 @@
+# SPIEGAZIONE IN ITALIANO: descrive come avviare il servizio LedgerLite con Docker Compose. Il container espone la porta 8000 e monta un volume nominato su /data, così il file SQLite sopravvive alla ricreazione del container.
+
+# Elenco dei servizi che Compose deve avviare.
+services:
+  # Definizione del container applicativo LedgerLite.
+  ledgerlite:
+    # Dice a Docker di costruire l’immagine usando il Dockerfile della cartella corrente.
+    build: .
+    # Assegna nome e tag all’immagine costruita.
+    image: ledgerlite:latest
+    # Elenca le porte da collegare tra computer host e container.
+    ports:
+      # Collega la porta 8000 del computer alla porta 8000 del container.
+      - "8000:8000"
+    # Elenca le variabili d’ambiente passate al processo nel container.
+    environment:
+      # Imposta il percorso del file SQLite dentro il volume /data.
+      LEDGERLITE_DB: /data/ledgerlite.db
+    # Dichiara i volumi persistenti da montare.
+    volumes:
+      # Monta il volume nominato nella directory dove SQLite salva il database.
+      - ledger-data:/data
+    # Chiede a Docker di riavviare il servizio se si interrompe, salvo arresto esplicito.
+    restart: unless-stopped
+
+# Dichiara i volumi persistenti da montare.
+volumes:
+  ledger-data:

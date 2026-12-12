@@ -1,0 +1,73 @@
+# SPIEGAZIONE IN ITALIANO: configura installazione, metadati, dipendenze e strumenti di sviluppo di LedgerLite. Le sezioni successive definiscono packaging, pytest, coverage e Ruff.
+
+# Indica a Python quale sistema di build usare per installare il progetto.
+[build-system]
+# Imposta il valore di configurazione della voce requires.
+requires = ["setuptools>=68"]
+# Imposta il valore di configurazione della voce build-backend.
+build-backend = "setuptools.build_meta"
+
+# Contiene nome, versione, descrizione, versione minima di Python e dipendenze runtime.
+[project]
+# Imposta il valore di configurazione della voce name.
+name = "ledgerlite"
+# Imposta il valore di configurazione della voce version.
+version = "0.1.0"
+# Imposta il valore di configurazione della voce description.
+description = "Double-entry bookkeeping service with a REST API"
+# Imposta il valore di configurazione della voce requires-python.
+requires-python = ">=3.10"
+# Imposta il valore di configurazione della voce dependencies.
+dependencies = ["Flask>=3.0,<4.0"]
+
+# Definisce gruppi di dipendenze facoltative, ad esempio gli strumenti per lo sviluppo.
+[project.optional-dependencies]
+# Imposta il valore di configurazione della voce dev.
+dev = ["pytest>=8.0", "pytest-cov>=5.0", "hypothesis>=6.100", "ruff>=0.5"]
+
+# Dice a setuptools di cercare i pacchetti Python dentro la cartella src.
+[tool.setuptools.packages.find]
+# Imposta il valore di configurazione della voce where.
+where = ["src"]
+
+# Configura pytest: percorso di importazione del pacchetto e cartella dei test.
+[tool.pytest.ini_options]
+# Imposta il valore di configurazione della voce pythonpath.
+pythonpath = ["src"]
+# Imposta il valore di configurazione della voce testpaths.
+testpaths = ["tests"]
+
+# Configura Coverage.py per misurare il pacchetto e includere i rami delle condizioni.
+[tool.coverage.run]
+# Imposta il valore di configurazione della voce source.
+source = ["ledgerlite"]
+# Imposta il valore di configurazione della voce branch.
+branch = true
+
+# Stabilisce soglia minima e dettagli del report di copertura.
+[tool.coverage.report]
+# Imposta il valore di configurazione della voce fail_under.
+fail_under = 90
+# Imposta il valore di configurazione della voce show_missing.
+show_missing = true
+# Imposta il valore di configurazione della voce exclude_lines.
+exclude_lines = [
+    "pragma: no cover",
+# Imposta il valore di configurazione della voce "if __name__.
+    "if __name__ == .__main__.:",
+    "class .*\\(Protocol\\):",
+]
+
+# Configura il linter/formatter Ruff e la versione Python di riferimento.
+[tool.ruff]
+# Imposta il valore di configurazione della voce line-length.
+line-length = 100
+# Imposta il valore di configurazione della voce target-version.
+target-version = "py310"
+
+# Seleziona le famiglie di regole di analisi statica da applicare.
+[tool.ruff.lint]
+# Imposta il valore di configurazione della voce select.
+select = ["E", "F", "B", "UP"]
+# Imposta il valore di configurazione della voce ignore.
+ignore = ["E501"]

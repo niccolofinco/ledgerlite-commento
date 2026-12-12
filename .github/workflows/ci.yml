@@ -1,0 +1,181 @@
+# SPIEGAZIONE IN ITALIANO: workflow CI/CD. A ogni push/pull request esegue controlli statici e test; dopo il successo costruisce e prova il container. La pubblicazione e la release sono consentite solo sugli eventi previsti.
+
+# Nome mostrato nell’interfaccia GitHub Actions.
+name: CI/CD
+
+# Eventi Git che avviano il workflow, come push o pull request.
+on:
+  push:
+    branches: [main]
+    tags: ["v*.*.*"]
+  pull_request:
+    branches: [main]
+
+# Permessi concessi al token automatico della pipeline.
+permissions:
+  contents: read
+
+# Evita esecuzioni duplicate sullo stesso riferimento e può annullare una run superata.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Variabili d’ambiente condivise dai job.
+env:
+  IMAGE_NAME: ghcr.io/${{ github.repository }}
+
+# Elenco dei job eseguiti dalla pipeline.
+jobs:
+  # ---------------------------------------------------------------- CI ----
+  # Job che analizza il codice con Ruff.
+  lint:
+    name: Lint (ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff
+      - run: ruff check src tests
+
+  # Job che esegue test e misura copertura sulle versioni Python previste.
+  test:
+    name: Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Install dependencies
+        # Comando eseguito nel job; il suo esito determina se la pipeline può proseguire.
+        run: |
+          pip install -r requirements-dev.txt
+          pip install -e .
+      - name: Unit tests
+        # Comando eseguito nel job; il suo esito determina se la pipeline può proseguire.
+        run: pytest tests/unit --cov=ledgerlite --cov-branch --cov-append --cov-report=
+      - name: Integration tests
+        # Comando eseguito nel job; il suo esito determina se la pipeline può proseguire.
+        run: pytest tests/integration --cov=ledgerlite --cov-branch --cov-append --cov-report=
+      - name: Property-based tests
+        # Comando eseguito nel job; il suo esito determina se la pipeline può proseguire.
+        run: pytest tests/property --cov=ledgerlite --cov-branch --cov-append --cov-report= --hypothesis-show-statistics
+      - name: Coverage report (fails below the threshold in pyproject.toml)
+        # Comando eseguito nel job; il suo esito determina se la pipeline può proseguire.
+        run: |
+          coverage report
+          coverage xml
+          coverage html
+          echo '### Coverage (Python ${{ matrix.python-version }})' >> "$GITHUB_STEP_SUMMARY"
+          coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload coverage report
+        if: matrix.python-version == '3.12'
+        # Riutilizza un’azione GitHub o un’azione pubblicata che svolge il passaggio indicato.
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: |
+            coverage.xml
+            htmlcov/
+
+  # Job che costruisce il container e ne verifica l’avvio con smoke test.
+  docker:
+    name: Build and smoke-test the container
+    runs-on: ubuntu-latest
+    # Stabilisce da quali job deve dipendere questa fase: parte solo quando i prerequisiti hanno avuto successo.
+    needs: [lint, test]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image
+        # Riutilizza un’azione GitHub o un’azione pubblicata che svolge il passaggio indicato.
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: ledgerlite:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Start container
+        # Comando eseguito nel job; il suo esito determina se la pipeline può proseguire.
+        run: docker run -d --name ledgerlite -p 8000:8000 ledgerlite:ci
+      - name: Smoke test
+        # Comando eseguito nel job; il suo esito determina se la pipeline può proseguire.
+        run: scripts/smoke_test.sh http://localhost:8000
+      - name: Container logs on failure
+        if: failure()
+        # Comando eseguito nel job; il suo esito determina se la pipeline può proseguire.
+        run: docker logs ledgerlite
+      - name: Check container health status
+        # Comando eseguito nel job; il suo esito determina se la pipeline può proseguire.
+        run: |
+          sleep 12
+          test "$(docker inspect --format '{{.State.Health.Status}}' ledgerlite)" = "healthy"
+
+  # ---------------------------------------------------------------- CD ----
+  # Job che pubblica l’immagine su GHCR solo dopo i controlli richiesti.
+  publish:
+    name: Publish image to GHCR
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    # Stabilisce da quali job deve dipendere questa fase: parte solo quando i prerequisiti hanno avuto successo.
+    needs: [docker]
+    # Permessi concessi al token automatico della pipeline.
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Compute tags and labels
+        id: meta
+        # Riutilizza un’azione GitHub o un’azione pubblicata che svolge il passaggio indicato.
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=sha
+      - name: Build and push
+        # Riutilizza un’azione GitHub o un’azione pubblicata che svolge il passaggio indicato.
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # Job che crea una release quando viene inviato un tag di versione.
+  release:
+    name: GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    # Stabilisce da quali job deve dipendere questa fase: parte solo quando i prerequisiti hanno avuto successo.
+    needs: [publish]
+    # Permessi concessi al token automatico della pipeline.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create release with generated notes
+        # Variabili d’ambiente condivise dai job.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # Comando eseguito nel job; il suo esito determina se la pipeline può proseguire.
+        run: gh release create "$GITHUB_REF_NAME" --generate-notes
