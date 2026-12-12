@@ -1,4 +1,5 @@
-# SPIEGAZIONE IN ITALIANO: descrive come avviare il servizio LedgerLite con Docker Compose. Il container espone la porta 8000 e monta un volume nominato su /data, così il file SQLite sopravvive alla ricreazione del container.
+# SPIEGAZIONE IN ITALIANO: descrive come avviare il servizio LedgerLite con Docker Compose. 
+# Il container espone la porta 8000 e monta un volume nominato su /data, così il file SQLite sopravvive alla ricreazione del container.
 
 # Elenco dei servizi che Compose deve avviare.
 services:
