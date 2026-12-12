@@ -1,4 +1,5 @@
-# SPIEGAZIONE IN ITALIANO: configura installazione, metadati, dipendenze e strumenti di sviluppo di LedgerLite. Le sezioni successive definiscono packaging, pytest, coverage e Ruff.
+# SPIEGAZIONE IN ITALIANO: configura installazione, metadati, dipendenze e strumenti di sviluppo di LedgerLite. 
+# Le sezioni successive definiscono packaging, pytest, coverage e Ruff.
 
 # Indica a Python quale sistema di build usare per installare il progetto.
 [build-system]
